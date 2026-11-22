@@ -1,0 +1,163 @@
+import { useState, useEffect, useCallback } from 'react';
+import type { Page, Tab } from '@/types';
+import TabBar from '@/components/TabBar';
+import MobileHome from '@/pages/MobileHome';
+import MobileExplore from '@/pages/MobileExplore';
+import MobileListing from '@/pages/MobileListing';
+import MobileConfirmation from '@/pages/MobileConfirmation';
+import SavedPage from '@/pages/SavedPage';
+import TripsPage from '@/pages/TripsPage';
+import InfoPage from '@/pages/InfoPage';
+import { getSavedIds, subscribeSaved } from '@/lib/saved';
+import { getMyBookingIds } from '@/lib/bookings';
+
+function parseHash(): Page {
+  const hash = window.location.hash.slice(1);
+  if (!hash || hash === '/' || hash === 'home') return { page: 'home' };
+  if (hash === 'saved') return { page: 'saved' };
+  if (hash === 'trips') return { page: 'trips' };
+  if (hash === 'info') return { page: 'info' };
+  if (hash.startsWith('browse')) {
+    const params = new URLSearchParams(hash.split('?')[1] || '');
+    return { page: 'browse', categorySlug: params.get('category') || undefined, search: params.get('q') || undefined };
+  }
+  if (hash.startsWith('listing/')) return { page: 'listing', slug: hash.slice('listing/'.length) };
+  if (hash.startsWith('confirmation/')) return { page: 'confirmation', bookingId: hash.slice('confirmation/'.length) };
+  return { page: 'home' };
+}
+
+function toHash(page: Page): string {
+  switch (page.page) {
+    case 'home': return '#/';
+    case 'saved': return '#/saved';
+    case 'trips': return '#/trips';
+    case 'info': return '#/info';
+    case 'browse': {
+      const params = new URLSearchParams();
+      if (page.categorySlug) params.set('category', page.categorySlug);
+      if (page.search) params.set('q', page.search);
+      const qs = params.toString();
+      return qs ? `#/browse?${qs}` : '#/browse';
+    }
+    case 'listing': return `#/listing/${page.slug}`;
+    case 'confirmation': return `#/confirmation/${page.bookingId}`;
+  }
+}
+
+function pageToTab(page: Page): Tab {
+  switch (page.page) {
+    case 'home': return 'home';
+    case 'browse': return 'explore';
+    case 'saved': return 'saved';
+    case 'trips': return 'trips';
+    case 'info': return 'info';
+    default: return 'home';
+  }
+}
+
+export default function App() {
+  const [page, setPage] = useState<Page>(parseHash());
+  const [savedCount, setSavedCount] = useState(getSavedIds().length);
+  const [tripsCount, setTripsCount] = useState(0);
+
+  useEffect(() => {
+    const handler = () => setPage(parseHash());
+    window.addEventListener('hashchange', handler);
+    return () => window.removeEventListener('hashchange', handler);
+  }, []);
+
+  useEffect(() => {
+    const unsub = subscribeSaved(() => setSavedCount(getSavedIds().length));
+    return unsub;
+  }, []);
+
+  useEffect(() => {
+    setTripsCount(getMyBookingIds().length);
+  }, [page]);
+
+  const navigate = useCallback((p: Page) => {
+    window.location.hash = toHash(p);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, []);
+
+  const handleTabChange = useCallback((tab: Tab) => {
+    const tabPage: Record<Tab, Page> = {
+      home: { page: 'home' },
+      explore: { page: 'browse' },
+      saved: { page: 'saved' },
+      trips: { page: 'trips' },
+      info: { page: 'info' },
+    };
+    navigate(tabPage[tab]);
+  }, [navigate]);
+
+  const activeTab = pageToTab(page);
+  const showTabBar = ['home', 'browse', 'saved', 'trips', 'info'].includes(page.page);
+  const isFullscreen = page.page === 'listing' || page.page === 'confirmation';
+
+  return (
+    <div className="flex flex-col min-h-screen w-full bg-ink-50 relative">
+      <main className={`flex-1 ${isFullscreen ? '' : ''}`}>
+        {page.page === 'home' && (
+          <MobileHome
+            onListingClick={(slug) => navigate({ page: 'listing', slug })}
+            onExplore={(categorySlug, search) => navigate({ page: 'browse', categorySlug, search })}
+          />
+        )}
+
+        {page.page === 'browse' && (
+          <MobileExplore
+            categorySlug={page.categorySlug}
+            search={page.search}
+            onListingClick={(slug) => navigate({ page: 'listing', slug })}
+            onCategoryChange={(slug) => navigate({ page: 'browse', categorySlug: slug, search: page.search })}
+            onSearchChange={(search) => navigate({ page: 'browse', categorySlug: page.categorySlug, search })}
+          />
+        )}
+
+        {page.page === 'listing' && (
+          <MobileListing
+            slug={page.slug}
+            onBack={() => navigate({ page: 'browse' })}
+            onBookingConfirmed={(bookingId) => navigate({ page: 'confirmation', bookingId })}
+          />
+        )}
+
+        {page.page === 'confirmation' && (
+          <MobileConfirmation
+            bookingId={page.bookingId}
+            onNavigateHome={() => navigate({ page: 'home' })}
+            onExplore={() => navigate({ page: 'browse' })}
+          />
+        )}
+
+        {page.page === 'saved' && (
+          <SavedPage
+            onListingClick={(slug) => navigate({ page: 'listing', slug })}
+            onExplore={() => navigate({ page: 'browse' })}
+          />
+        )}
+
+        {page.page === 'trips' && (
+          <TripsPage
+            onListingClick={(slug) => navigate({ page: 'listing', slug })}
+            onExplore={() => navigate({ page: 'browse' })}
+          />
+        )}
+
+        {page.page === 'info' && (
+          <InfoPage onExplore={() => navigate({ page: 'browse' })} />
+        )}
+      </main>
+
+      {showTabBar && (
+        <TabBar
+          active={activeTab}
+          onTabChange={handleTabChange}
+          savedCount={savedCount}
+          tripsCount={tripsCount}
+        />
+      )}
+    </div>
+  );
+}
