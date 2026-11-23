@@ -3,9 +3,9 @@ import { supabase } from '@/lib/supabase';
 import type { Listing, Category } from '@/types';
 import MobileListingCard from '@/components/MobileListingCard';
 import { Search, Compass, BedDouble, Car, Sparkles, MapPin, ArrowRight, ShieldCheck, Users, Headphones, BadgeDollarSign, MessageCircle } from 'lucide-react';
-import Logo from '@/components/Logo';
 import SmartImage from '@/components/SmartImage';
 import { BRAND, whatsappLink } from '@/lib/brand';
+import { LOCAL_CATEGORIES, LOCAL_LISTINGS } from '@/lib/localCatalog';
 
 interface MobileHomeProps {
   onListingClick: (slug: string) => void;
@@ -33,9 +33,10 @@ export default function MobileHome({ onListingClick, onExplore }: MobileHomeProp
         supabase.from('listings').select('*, category:categories(*)').eq('active', true).eq('featured', true).order('rating', { ascending: false }).limit(8),
         supabase.from('listings').select('*, category:categories(*)').eq('active', true).order('rating', { ascending: false }).limit(10),
       ]);
-      if (catRes.data) setCategories(catRes.data);
-      if (featRes.data) setFeatured(featRes.data as Listing[]);
-      if (topRes.data) setTopRated(topRes.data as Listing[]);
+      const hasRemoteListings = Boolean(topRes.data?.length || featRes.data?.length);
+      setCategories(hasRemoteListings && catRes.data?.length ? catRes.data : LOCAL_CATEGORIES);
+      setFeatured(featRes.data?.length ? featRes.data as Listing[] : LOCAL_LISTINGS.filter((item) => item.featured));
+      setTopRated(topRes.data?.length ? topRes.data as Listing[] : LOCAL_LISTINGS.slice(0, 10));
       setLoading(false);
     })();
   }, []);
@@ -55,13 +56,6 @@ export default function MobileHome({ onListingClick, onExplore }: MobileHomeProp
           loading="eager"
           className="w-full h-full object-cover"
         />
-        <div className="absolute top-0 inset-x-0 safe-top px-4 pt-3 flex items-center justify-between z-10">
-          <span className="bg-white/95 backdrop-blur rounded-full pl-2 pr-3.5 py-1.5 shadow-md"><Logo size={30} /></span>
-          <a href={whatsappLink('Hello TOS Travel, I would like to plan a trip.')} target="_blank" rel="noreferrer"
-            className="w-10 h-10 rounded-full bg-[#25D366] text-white flex items-center justify-center shadow-md active:scale-90 transition-transform" aria-label="Chat on WhatsApp">
-            <MessageCircle className="w-5 h-5" />
-          </a>
-        </div>
         <div className="absolute inset-0 bg-gradient-to-b from-ink-950/40 via-ink-900/30 to-ink-50" />
         <div className="absolute inset-0 flex flex-col justify-end p-5">
           <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/15 backdrop-blur border border-white/20 w-fit mb-3">

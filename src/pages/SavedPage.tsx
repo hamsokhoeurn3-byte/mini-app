@@ -4,6 +4,7 @@ import type { Listing } from '@/types';
 import MobileListingCard from '@/components/MobileListingCard';
 import AppHeader from '@/components/AppHeader';
 import { subscribeSaved, getSavedIds } from '@/lib/saved';
+import { LOCAL_LISTINGS } from '@/lib/localCatalog';
 import { Heart, Compass } from 'lucide-react';
 
 interface SavedPageProps {
@@ -15,6 +16,7 @@ export default function SavedPage({ onListingClick, onExplore }: SavedPageProps)
   const [savedIds, setSavedIds] = useState<string[]>(getSavedIds());
   const [listings, setListings] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
     const unsub = subscribeSaved(() => {
@@ -24,17 +26,33 @@ export default function SavedPage({ onListingClick, onExplore }: SavedPageProps)
   }, []);
 
   useEffect(() => {
+    let cancelled = false;
     (async () => {
+      setLoading(true);
+      setLoadError(false);
       const ids = getSavedIds();
       if (ids.length === 0) {
         setListings([]);
         setLoading(false);
         return;
       }
-      const { data } = await supabase.from('listings').select('*, category:categories(*)').in('id', ids).eq('active', true);
-      if (data) setListings(data as Listing[]);
+      const { data, error } = await supabase.from('listings').select('*, category:categories(*)').in('id', ids).eq('active', true);
+      if (cancelled) return;
+      const availableListings = [
+        ...((data ?? []) as Listing[]),
+        ...LOCAL_LISTINGS.filter((listing) => ids.includes(listing.id)),
+      ];
+      if (error && availableListings.length === 0) {
+        setListings([]);
+        setLoadError(true);
+      } else {
+        // Keep the saved order instead of relying on the database's result order.
+        const byId = new Map(availableListings.map((listing) => [listing.id, listing]));
+        setListings(ids.map((id) => byId.get(id)).filter((listing): listing is Listing => Boolean(listing)));
+      }
       setLoading(false);
     })();
+    return () => { cancelled = true; };
   }, [savedIds]);
 
   return (
@@ -44,6 +62,11 @@ export default function SavedPage({ onListingClick, onExplore }: SavedPageProps)
         {loading ? (
           <div className="grid grid-cols-2 gap-3">
             {[1, 2, 3, 4].map((i) => <div key={i} className="h-64 bg-ink-100 rounded-2xl animate-pulse" />)}
+          </div>
+        ) : loadError ? (
+          <div className="text-center py-20">
+            <h2 className="font-display font-semibold text-lg text-ink-900 mb-1">Saved experiences couldn’t load</h2>
+            <p className="text-sm text-ink-500">Please check your connection and try again.</p>
           </div>
         ) : listings.length === 0 ? (
           <div className="text-center py-20">

@@ -25,7 +25,13 @@ function Rating({ listing }: { listing: Listing }) {
 export default function MobileListingCard({ listing, onClick, variant = 'grid' }: MobileListingCardProps) {
   const [saved, setSaved] = useState(isSaved(listing.id));
   const price = cardPrice(listing);
-  const images = [listing.image_url, ...(listing.gallery ?? [])];
+  const localHotelImage = listing.category?.slug === 'accommodation'
+    ? `/hotels/${listing.slug}/main.webp`
+    : undefined;
+  const localTransportImage = listing.category?.slug === 'transport'
+    ? listing.slug === 'intercity-bus-minivan' ? '/images/transport-bus.webp' : '/images/transport-minivan.webp'
+    : undefined;
+  const images = [localHotelImage, listing.image_url, ...(listing.gallery ?? []), localTransportImage];
 
   const handleSave = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -40,7 +46,7 @@ export default function MobileListingCard({ listing, onClick, variant = 'grid' }
         className="flex gap-3 bg-white rounded-2xl overflow-hidden shadow-sm active:scale-[0.98] transition-transform cursor-pointer border border-ink-100 shrink-0 w-72"
       >
         <div className="relative w-28 h-28 shrink-0 bg-ink-100">
-          <SmartImage srcs={images} className="w-full h-full object-cover" />
+          <SmartImage srcs={images} alt={listing.title} className="w-full h-full object-cover" />
         </div>
         <div className="flex-1 py-3 pr-3 min-w-0">
           <div className="flex items-center gap-1 mb-1 min-h-[18px]">
@@ -65,7 +71,7 @@ export default function MobileListingCard({ listing, onClick, variant = 'grid' }
       className="group cursor-pointer bg-white rounded-2xl overflow-hidden shadow-sm active:scale-[0.98] transition-transform border border-ink-100"
     >
       <div className="relative h-48 overflow-hidden bg-ink-100">
-        <SmartImage srcs={images} className="w-full h-full object-cover" />
+        <SmartImage srcs={images} alt={listing.title} className="w-full h-full object-cover" />
         <div className="absolute top-2.5 left-2.5 max-w-[70%] truncate px-2.5 py-1 rounded-full bg-white/90 backdrop-blur text-[10px] font-semibold text-ink-700">
           {listing.location}
         </div>

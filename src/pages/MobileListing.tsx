@@ -7,6 +7,7 @@ import ContactLinks from '@/components/ContactLinks';
 import { addMyBookingId, newBookingId } from '@/lib/bookings';
 import { calcTotal, cardPrice, isDated, isPerPerson, money, nightsBetween, optionPrice } from '@/lib/pricing';
 import { getSavedIds, toggleSaved, notifySavedChange } from '@/lib/saved';
+import { getLocalListing } from '@/lib/localCatalog';
 import {
   ChevronLeft,
   MapPin,
@@ -53,18 +54,21 @@ export default function MobileListing({ slug, onBack, onBookingConfirmed }: Mobi
       setLoading(true);
       const { data: listData } = await supabase
         .from('listings').select('*, category:categories(*)').eq('slug', slug).maybeSingle();
-      if (listData) {
-        setListing(listData as Listing);
-        setSaved(getSavedIds().includes(listData.id));
+      const currentListing = (listData as Listing | null) ?? getLocalListing(slug) ?? null;
+      if (currentListing) {
+        setListing(currentListing);
+        setSaved(getSavedIds().includes(currentListing.id));
         const { data: revData } = await supabase
-          .from('reviews').select('*').eq('listing_id', listData.id).order('created_at', { ascending: false });
+          .from('reviews').select('*').eq('listing_id', currentListing.id).order('created_at', { ascending: false });
         if (revData) setReviews(revData as Review[]);
       }
       setLoading(false);
     })();
   }, [slug]);
 
-  const gallery = listing?.gallery?.length ? listing.gallery : (listing?.image_url ? [listing.image_url] : []);
+  const gallery = listing?.category?.slug === 'accommodation'
+    ? [`/hotels/${listing.slug}/main.webp`, ...(listing.gallery ?? []), listing.image_url]
+    : listing?.gallery?.length ? listing.gallery : (listing?.image_url ? [listing.image_url] : []);
   const today = new Date().toISOString().split('T')[0];
   const options = listing?.options ?? [];
   const option = options[optionIdx];
@@ -110,10 +114,19 @@ export default function MobileListing({ slug, onBack, onBookingConfirmed }: Mobi
         setSubmitting(false);
         return;
       }
+      // Local catalog entries use synthetic IDs; bookings require the listing's
+      // real UUID so the bookings.listing_id foreign key can accept the request.
+      let bookingListingId: string | null = listing.id;
+      if (listing.id.startsWith('local-')) {
+        const { data: databaseListing, error: lookupError } = await supabase
+          .from('listings').select('id').eq('slug', listing.slug).maybeSingle();
+        if (lookupError) throw new Error('We could not connect to the booking service. Please try again.');
+        bookingListingId = databaseListing?.id ?? null;
+      }
       const id = newBookingId();
-      const { error: insertError } = await supabase.from('bookings').insert({
+      const bookingRecord = {
         id,
-        listing_id: listing.id,
+        listing_id: bookingListingId,
         traveler_name: form.name.trim(),
         traveler_email: form.email.trim(),
         traveler_phone: form.phone.trim(),
@@ -124,13 +137,41 @@ export default function MobileListing({ slug, onBack, onBookingConfirmed }: Mobi
         special_requests: form.requests.trim() || null,
         total_price: isQuote ? 0 : total,
         status: 'pending',
-      });
-      if (insertError) throw insertError;
+      };
+      let { error: insertError } = await supabase.from('bookings').insert(bookingRecord);
+      // Older Supabase projects may not have the optional booking columns yet.
+      // Retry with the original core schema so valid listing bookings still submit.
+      if (insertError && ['42703', 'PGRST204'].includes(insertError.code)) {
+        const requestNotes = [
+          form.requests.trim(),
+          dated && form.endDate ? `${endLabel}: ${form.endDate}` : '',
+          option?.name ? `Option: ${option.name}` : '',
+        ].filter(Boolean).join('\n');
+        const retry = await supabase.from('bookings').insert({
+          id,
+          listing_id: bookingListingId,
+          traveler_name: form.name.trim(),
+          traveler_email: form.email.trim(),
+          traveler_phone: form.phone.trim(),
+          travel_date: form.date,
+          number_of_guests: guests,
+          special_requests: requestNotes || null,
+          total_price: isQuote ? 0 : total,
+          status: 'pending',
+        });
+        insertError = retry.error;
+      }
+      if (insertError) {
+        if (insertError.code === '23503') {
+          throw new Error('This listing is not available for online booking yet. Please contact our team for help.');
+        }
+        throw new Error('We could not save your booking request. Please try again or contact our team.');
+      }
       addMyBookingId(id);
       setShowBookingSheet(false);
       onBookingConfirmed(id);
-    } catch {
-      setError('Something went wrong. Please try again.');
+    } catch (submitError) {
+      setError(submitError instanceof Error ? submitError.message : 'We could not save your request. Please try again.');
     } finally {
       setSubmitting(false);
     }
@@ -157,7 +198,7 @@ export default function MobileListing({ slug, onBack, onBookingConfirmed }: Mobi
   }
 
   return (
-    <div className="min-h-screen pb-24">
+    <div className="min-h-screen pb-6">
       {/* Floating header */}
       <div className="fixed top-0 left-0 right-0 z-40 safe-top px-4 py-3 flex items-center justify-between">
         <button onClick={onBack} className="w-10 h-10 rounded-full bg-white/90 backdrop-blur shadow-md flex items-center justify-center active:scale-90 transition-transform">
@@ -377,49 +418,33 @@ export default function MobileListing({ slug, onBack, onBookingConfirmed }: Mobi
         </div>
       </div>
 
-      {/* Sticky bottom CTA */}
-      <div className="fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-lg border-t border-ink-100 px-4 py-3 safe-bottom">
-        <div className="flex items-center justify-between gap-3 max-w-md mx-auto">
-          <div>
-            <span className="text-xl font-display font-bold text-primary-600">{headline.amount}</span>
-            <span className="text-xs text-ink-400 ml-1">{headline.unit}</span>
-          </div>
-          <button
-            onClick={() => setShowBookingSheet(true)}
-            className="flex-1 max-w-[200px] py-3 rounded-xl bg-primary-500 text-white font-semibold text-sm active:scale-95 transition-transform shadow-lg"
-          >
-            {isQuote ? 'Request quote' : 'Request booking'}
-          </button>
-        </div>
-      </div>
-
       {/* Booking bottom sheet */}
       {showBookingSheet && (
         <div className="fixed inset-0 z-50 flex flex-col justify-end">
           <div className="absolute inset-0 bg-ink-900/50 backdrop-blur-sm" onClick={() => setShowBookingSheet(false)} />
-          <div className="relative bg-white rounded-t-3xl max-h-[90vh] overflow-y-auto animate-slide-up safe-bottom">
-            <div className="sticky top-0 bg-white px-5 pt-3 pb-3 border-b border-ink-100 z-10">
-              <div className="w-10 h-1 rounded-full bg-ink-200 mx-auto mb-3" />
+          <div className="relative bg-white rounded-t-3xl max-h-[85dvh] overflow-y-auto animate-slide-up safe-bottom">
+            <div className="sticky top-0 bg-white px-4 pt-2 pb-2 border-b border-ink-100 z-10">
+              <div className="w-9 h-1 rounded-full bg-ink-200 mx-auto mb-2" />
               <div className="flex items-center justify-between">
                 <h2 className="font-display font-semibold text-lg text-ink-900">{isQuote ? 'Request a quote' : 'Request this booking'}</h2>
                 <button onClick={() => setShowBookingSheet(false)} className="w-8 h-8 rounded-full bg-ink-100 flex items-center justify-center">
                   <X className="w-4 h-4 text-ink-600" />
                 </button>
               </div>
-              <div className="flex items-center gap-2 mt-2">
-                <span className="text-lg font-display font-bold text-primary-600">{headline.amount}</span>
+              <div className="flex items-center gap-2 mt-1">
+                <span className="text-base font-display font-bold text-primary-600">{headline.amount}</span>
                 <span className="text-xs text-ink-400">{headline.unit}</span>
               </div>
             </div>
 
-            <form onSubmit={handleSubmit} className="p-5 space-y-4">
+            <form onSubmit={handleSubmit} className="p-4 space-y-3">
               {options.length > 1 && (
                 <div>
                   <label className="block text-sm font-medium text-ink-700 mb-1.5">
                     {unit === 'per night' ? 'Room type' : isPerPerson(unit) ? 'Route' : 'Option'}
                   </label>
                   <select value={optionIdx} onChange={(e) => setOptionIdx(Number(e.target.value))}
-                    className="w-full px-4 py-3 rounded-xl border border-ink-200 focus:outline-none focus:ring-2 focus:ring-primary-400 text-sm bg-white">
+                    className="w-full px-3 py-2.5 rounded-xl border border-ink-200 focus:outline-none focus:ring-2 focus:ring-primary-400 text-sm bg-white">
                     {options.map((o, i) => <option key={i} value={i}>{o.name} — {optionPrice(o)}</option>)}
                   </select>
                 </div>
@@ -427,24 +452,24 @@ export default function MobileListing({ slug, onBack, onBookingConfirmed }: Mobi
               <div>
                 <label className="block text-sm font-medium text-ink-700 mb-1.5">Full name</label>
                 <input type="text" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  className="w-full px-4 py-3 rounded-xl border border-ink-200 focus:outline-none focus:ring-2 focus:ring-primary-400 text-sm" placeholder="John Doe" />
+                  className="w-full px-3 py-2.5 rounded-xl border border-ink-200 focus:outline-none focus:ring-2 focus:ring-primary-400 text-sm" placeholder="John Doe" />
               </div>
               <div>
                 <label className="block text-sm font-medium text-ink-700 mb-1.5">Email</label>
                 <input type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })}
-                  className="w-full px-4 py-3 rounded-xl border border-ink-200 focus:outline-none focus:ring-2 focus:ring-primary-400 text-sm" placeholder="john@example.com" />
+                  className="w-full px-3 py-2.5 rounded-xl border border-ink-200 focus:outline-none focus:ring-2 focus:ring-primary-400 text-sm" placeholder="john@example.com" />
               </div>
               <div>
                 <label className="block text-sm font-medium text-ink-700 mb-1.5">Phone</label>
                 <input type="tel" required value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                  className="w-full px-4 py-3 rounded-xl border border-ink-200 focus:outline-none focus:ring-2 focus:ring-primary-400 text-sm" placeholder="+855 12 345 678" />
+                  className="w-full px-3 py-2.5 rounded-xl border border-ink-200 focus:outline-none focus:ring-2 focus:ring-primary-400 text-sm" placeholder="+855 12 345 678" />
               </div>
               <div>
                 <label className="block text-sm font-medium text-ink-700 mb-1.5">{dateLabel}</label>
                 <div className="relative">
                   <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-400" />
                   <input type="date" required min={today} value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })}
-                    className="w-full pl-10 pr-4 py-3 rounded-xl border border-ink-200 focus:outline-none focus:ring-2 focus:ring-primary-400 text-sm" />
+                    className="w-full pl-10 pr-3 py-2.5 rounded-xl border border-ink-200 focus:outline-none focus:ring-2 focus:ring-primary-400 text-sm" />
                 </div>
               </div>
               {dated && (
@@ -453,13 +478,13 @@ export default function MobileListing({ slug, onBack, onBookingConfirmed }: Mobi
                   <div className="relative">
                     <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-400" />
                     <input type="date" required min={form.date || today} value={form.endDate} onChange={(e) => setForm({ ...form, endDate: e.target.value })}
-                      className="w-full pl-10 pr-4 py-3 rounded-xl border border-ink-200 focus:outline-none focus:ring-2 focus:ring-primary-400 text-sm" />
+                      className="w-full pl-10 pr-3 py-2.5 rounded-xl border border-ink-200 focus:outline-none focus:ring-2 focus:ring-primary-400 text-sm" />
                   </div>
                 </div>
               )}
               <div>
                 <label className="block text-sm font-medium text-ink-700 mb-1.5">Guests</label>
-                <div className="flex items-center justify-between px-4 py-3 rounded-xl border border-ink-200">
+                <div className="flex items-center justify-between px-3 py-2 rounded-xl border border-ink-200">
                   <button type="button" onClick={() => setForm({ ...form, guests: Math.max(1, guests - 1) })}
                     className="w-9 h-9 rounded-lg bg-ink-100 active:scale-90 transition-transform flex items-center justify-center">
                     <Minus className="w-4 h-4 text-ink-600" />
@@ -474,7 +499,7 @@ export default function MobileListing({ slug, onBack, onBookingConfirmed }: Mobi
               <div>
                 <label className="block text-sm font-medium text-ink-700 mb-1.5">Special requests (optional)</label>
                 <textarea value={form.requests} onChange={(e) => setForm({ ...form, requests: e.target.value })} rows={2}
-                  className="w-full px-4 py-3 rounded-xl border border-ink-200 focus:outline-none focus:ring-2 focus:ring-primary-400 text-sm resize-none" placeholder="Hotel name for pickup, flight number, dietary needs…" />
+                  className="w-full px-3 py-2.5 rounded-xl border border-ink-200 focus:outline-none focus:ring-2 focus:ring-primary-400 text-sm resize-none" placeholder="Hotel name for pickup, flight number, dietary needs…" />
               </div>
 
               <div className="pt-3 border-t border-ink-100 space-y-1">
@@ -497,7 +522,7 @@ export default function MobileListing({ slug, onBack, onBookingConfirmed }: Mobi
               {error && <div className="p-3 rounded-xl bg-error-50 text-error-600 text-sm">{error}</div>}
 
               <button type="submit" disabled={submitting}
-                className="w-full py-3.5 rounded-xl bg-primary-500 text-white font-semibold shadow-lg active:scale-95 transition-transform disabled:opacity-60 flex items-center justify-center gap-2">
+                className="w-full py-3 rounded-xl bg-primary-500 text-white font-semibold shadow-lg active:scale-95 transition-transform disabled:opacity-60 flex items-center justify-center gap-2">
                 {submitting ? (<><Loader2 className="w-5 h-5 animate-spin" /> Submitting...</>) : (<><CheckCircle2 className="w-5 h-5" /> Request booking</>)}
               </button>
               <p className="text-xs text-ink-400 text-center">No payment today. TOS confirms availability and the final price before you pay.</p>

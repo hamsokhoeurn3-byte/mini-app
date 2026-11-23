@@ -24,15 +24,14 @@ export default function TripsPage({ onListingClick, onExplore }: TripsPageProps)
       const bookingData = await fetchMyBookings();
       {
         if (bookingData.length > 0) {
-          const listingIds = bookingData.map((b) => b.listing_id);
-          const { data: listData } = await supabase
-            .from('listings')
-            .select('*')
-            .in('id', listingIds);
+          const listingIds = bookingData.map((b) => b.listing_id).filter((id): id is string => Boolean(id));
+          const { data: listData } = listingIds.length
+            ? await supabase.from('listings').select('*').in('id', listingIds)
+            : { data: [] as Listing[] };
           const listings = listData as Listing[] || [];
           const combined = bookingData.map((b) => ({
             ...b,
-            listing: listings.find((l) => l.id === b.listing_id),
+                  listing: listings.find((l) => l.id === b.listing_id),
           }));
           setBookings(combined);
         }
@@ -75,14 +74,12 @@ export default function TripsPage({ onListingClick, onExplore }: TripsPageProps)
                 onClick={() => booking.listing && onListingClick(booking.listing.slug)}
                 className="bg-white rounded-2xl overflow-hidden border border-ink-100 shadow-sm active:scale-[0.98] transition-transform cursor-pointer"
               >
-                {booking.listing && (
+                {(booking.listing || booking.listing_title) && (
                   <div className="flex gap-3 p-3">
-                    <SmartImage srcs={[booking.listing.image_url, ...(booking.listing.gallery ?? [])]} className="w-20 h-20 rounded-xl object-cover shrink-0" />
+                    {booking.listing && <SmartImage srcs={[booking.listing.image_url, ...(booking.listing.gallery ?? [])]} className="w-20 h-20 rounded-xl object-cover shrink-0" />}
                     <div className="flex-1 min-w-0">
-                      <h3 className="font-display font-semibold text-sm text-ink-900 line-clamp-1 mb-1">{booking.listing.title}</h3>
-                      <span className="text-xs text-ink-400 flex items-center gap-1 mb-1">
-                        <MapPin className="w-3 h-3" /> {booking.listing.location}
-                      </span>
+                      <h3 className="font-display font-semibold text-sm text-ink-900 line-clamp-1 mb-1">{booking.listing?.title ?? booking.listing_title}</h3>
+                      {booking.listing && <span className="text-xs text-ink-400 flex items-center gap-1 mb-1"><MapPin className="w-3 h-3" /> {booking.listing.location}</span>}
                       {booking.option_name && <span className="block text-[11px] text-ink-500 mb-1 line-clamp-1">{booking.option_name}</span>}
                       <span className="font-display font-bold text-primary-600 text-sm">
                         {Number(booking.total_price) > 0 ? `$${Number(booking.total_price).toFixed(2)}` : 'Quote pending'}

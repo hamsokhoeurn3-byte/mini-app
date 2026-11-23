@@ -3,7 +3,8 @@ const SAVED_KEY = 'tos-travel-saved';
 export function getSavedIds(): string[] {
   try {
     const raw = localStorage.getItem(SAVED_KEY);
-    return raw ? JSON.parse(raw) : [];
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : [];
   } catch {
     return [];
   }

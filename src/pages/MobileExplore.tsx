@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase';
 import type { Listing, Category } from '@/types';
 import MobileListingCard from '@/components/MobileListingCard';
 import AppHeader from '@/components/AppHeader';
+import { LOCAL_CATEGORIES, LOCAL_LISTINGS } from '@/lib/localCatalog';
 import { Search, SlidersHorizontal, X, Compass, BedDouble, Car, Sparkles, Star } from 'lucide-react';
 
 interface MobileExploreProps {
@@ -52,8 +53,9 @@ export default function MobileExplore({
         supabase.from('categories').select('*').order('name'),
         supabase.from('listings').select('*, category:categories(*)').eq('active', true).order('rating', { ascending: false }),
       ]);
-      if (catRes.data) setCategories(catRes.data);
-      if (listRes.data) setListings(listRes.data as Listing[]);
+      const hasRemoteListings = Boolean(listRes.data?.length);
+      setCategories(hasRemoteListings && catRes.data?.length ? catRes.data : LOCAL_CATEGORIES);
+      setListings(hasRemoteListings ? listRes.data as Listing[] : LOCAL_LISTINGS);
       setLoading(false);
     })();
   }, []);

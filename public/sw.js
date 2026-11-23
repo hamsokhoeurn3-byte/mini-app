@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tos-travel-v2';
+const CACHE_NAME = 'tos-travel-v12';
 const STATIC_ASSETS = ['/', '/index.html', '/manifest.json', '/favicon.png', '/logo-mark.png'];
 
 self.addEventListener('install', (event) => {

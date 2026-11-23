@@ -60,7 +60,8 @@ export interface Review {
 
 export interface Booking {
   id: string;
-  listing_id: string;
+  listing_id: string | null;
+  listing_title?: string | null;
   traveler_name: string;
   traveler_email: string;
   traveler_phone: string;

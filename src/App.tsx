@@ -12,7 +12,8 @@ import { getSavedIds, subscribeSaved } from '@/lib/saved';
 import { getMyBookingIds } from '@/lib/bookings';
 
 function parseHash(): Page {
-  const hash = window.location.hash.slice(1);
+  // Routes are written as "#/saved" etc.; normalize the leading slash before matching.
+  const hash = window.location.hash.slice(1).replace(/^\//, '');
   if (!hash || hash === '/' || hash === 'home') return { page: 'home' };
   if (hash === 'saved') return { page: 'saved' };
   if (hash === 'trips') return { page: 'trips' };
@@ -126,7 +127,6 @@ export default function App() {
         {page.page === 'confirmation' && (
           <MobileConfirmation
             bookingId={page.bookingId}
-            onNavigateHome={() => navigate({ page: 'home' })}
             onExplore={() => navigate({ page: 'browse' })}
           />
         )}
