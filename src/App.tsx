@@ -1,6 +1,11 @@
 import { useState, useEffect, useCallback } from 'react';
+import { Capacitor } from '@capacitor/core';
+import { App as CapacitorApp } from '@capacitor/app';
+import { Network } from '@capacitor/network';
+import type { PluginListenerHandle } from '@capacitor/core';
 import type { Page, Tab } from '@/types';
 import TabBar from '@/components/TabBar';
+import WelcomeModal from '@/components/WelcomeModal';
 import MobileHome from '@/pages/MobileHome';
 import MobileExplore from '@/pages/MobileExplore';
 import MobileListing from '@/pages/MobileListing';
@@ -60,6 +65,8 @@ export default function App() {
   const [page, setPage] = useState<Page>(parseHash());
   const [savedCount, setSavedCount] = useState(getSavedIds().length);
   const [tripsCount, setTripsCount] = useState(0);
+  const [isOnline, setIsOnline] = useState(navigator.onLine);
+  const [showWelcome, setShowWelcome] = useState(true);
 
   useEffect(() => {
     const handler = () => setPage(parseHash());
@@ -81,6 +88,56 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, []);
 
+  useEffect(() => {
+    let networkListener: PluginListenerHandle | undefined;
+    let disposed = false;
+    const setConnection = (connected: boolean) => setIsOnline(connected);
+    const onBrowserOnline = () => setConnection(true);
+    const onBrowserOffline = () => setConnection(false);
+
+    window.addEventListener('online', onBrowserOnline);
+    window.addEventListener('offline', onBrowserOffline);
+    Network.getStatus().then(({ connected }) => setConnection(connected)).catch(() => setConnection(navigator.onLine));
+    Network.addListener('networkStatusChange', ({ connected }) => setConnection(connected))
+      .then((listener) => {
+        if (disposed) void listener.remove();
+        else networkListener = listener;
+      })
+      .catch(() => undefined);
+
+    return () => {
+      disposed = true;
+      window.removeEventListener('online', onBrowserOnline);
+      window.removeEventListener('offline', onBrowserOffline);
+      if (networkListener) void networkListener.remove();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    let disposed = false;
+    let backListener: PluginListenerHandle | undefined;
+
+    CapacitorApp.addListener('backButton', async () => {
+      const backEvent = new CustomEvent<{ handled: boolean }>('mini-app-back', { detail: { handled: false } });
+      window.dispatchEvent(backEvent);
+      if (backEvent.detail.handled) return;
+
+      if (page.page === 'listing') navigate({ page: 'browse' });
+      else if (page.page === 'confirmation') navigate({ page: 'home' });
+      else if (page.page !== 'home') navigate({ page: 'home' });
+      else await CapacitorApp.exitApp();
+    }).then((listener) => {
+      if (disposed) void listener.remove();
+      else backListener = listener;
+    }).catch(() => undefined);
+
+    return () => {
+      disposed = true;
+      if (backListener) void backListener.remove();
+    };
+  }, [page, navigate]);
+
   const handleTabChange = useCallback((tab: Tab) => {
     const tabPage: Record<Tab, Page> = {
       home: { page: 'home' },
@@ -98,6 +155,16 @@ export default function App() {
 
   return (
     <div className="flex flex-col min-h-screen w-full bg-ink-50 relative">
+      {!isOnline && (
+        <div role="status" className="px-4 py-2 text-center text-xs font-medium bg-amber-100 text-amber-900">
+          You’re offline. Saved listings remain available; booking requests and live updates need an internet connection.
+        </div>
+      )}
+
+      {showWelcome && (
+        <WelcomeModal onClose={() => setShowWelcome(false)} />
+      )}
+
       <main className={`flex-1 ${isFullscreen ? '' : ''}`}>
         {page.page === 'home' && (
           <MobileHome
@@ -110,8 +177,7 @@ export default function App() {
           <MobileExplore
             categorySlug={page.categorySlug}
             search={page.search}
-            onListingClick={(slug) => navigate({ page: 'listing', slug })}
-            onCategoryChange={(slug) => navigate({ page: 'browse', categorySlug: slug, search: page.search })}
+            onListingClick={(slug) => navigate({ page: 'browse', categorySlug: slug, search: page.search })}
             onSearchChange={(search) => navigate({ page: 'browse', categorySlug: page.categorySlug, search })}
           />
         )}

@@ -1,16 +1,9 @@
-import { useEffect, useState } from 'react';
 import AppHeader from '@/components/AppHeader';
-import ContactLinks from '@/components/ContactLinks';
-import { BRAND } from '@/lib/brand';
-import { Compass, MapPin, Phone, Mail, ShieldCheck, Users, Heart, CalendarDays, Headphones, BadgeDollarSign, Facebook, Instagram, Music2, ExternalLink, CheckCircle2, Download, Smartphone } from 'lucide-react';
-
-interface InstallPromptEvent extends Event {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
-}
+import { BRAND, whatsappLink } from '@/lib/brand';
+import { MapPin, Phone, Mail, ShieldCheck, Users, Headphones, BadgeDollarSign, Facebook, Instagram, Music2, ExternalLink, CheckCircle2, MessageCircle } from 'lucide-react';
 
 interface InfoPageProps {
-  onExplore: () => void;
+  onExplore?: () => void;
 }
 
 const why = [
@@ -33,80 +26,16 @@ const aboutHighlights = [
   'One trusted team for tours, stays, and transport',
 ];
 
-export default function InfoPage({ onExplore }: InfoPageProps) {
-  const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null);
-  const [isInstalled, setIsInstalled] = useState(false);
-
-  useEffect(() => {
-    const standalone = window.matchMedia('(display-mode: standalone)').matches
-      || (navigator as Navigator & { standalone?: boolean }).standalone === true;
-    setIsInstalled(standalone);
-
-    const handleInstallAvailable = (event: Event) => {
-      event.preventDefault();
-      setInstallPrompt(event as InstallPromptEvent);
-    };
-    const handleInstalled = () => {
-      setIsInstalled(true);
-      setInstallPrompt(null);
-    };
-
-    window.addEventListener('beforeinstallprompt', handleInstallAvailable);
-    window.addEventListener('appinstalled', handleInstalled);
-    return () => {
-      window.removeEventListener('beforeinstallprompt', handleInstallAvailable);
-      window.removeEventListener('appinstalled', handleInstalled);
-    };
-  }, []);
-
-  const installApp = async () => {
-    if (!installPrompt) return;
-    await installPrompt.prompt();
-    const result = await installPrompt.userChoice;
-    if (result.outcome === 'accepted') setIsInstalled(true);
-    setInstallPrompt(null);
-  };
-
+export default function InfoPage({}: InfoPageProps) {
   return (
     <div className="min-h-screen pb-tabbar">
       <AppHeader title="About TOS Travel" />
 
       <div className="px-5 pt-4">
-        <div className="mb-5 rounded-2xl border border-primary-100 bg-white p-4 shadow-sm">
-          <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
-              <Smartphone className="h-5 w-5" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <h2 className="font-display text-sm font-semibold text-ink-900">Use TOS Travel as an app</h2>
-              <p className="mt-1 text-xs leading-relaxed text-ink-500">
-                Add it to your home screen for a full-screen app view without browser tabs or DevTools.
-              </p>
-              {isInstalled ? (
-                <span className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-success-700">
-                  <CheckCircle2 className="h-4 w-4" /> App installed
-                </span>
-              ) : installPrompt ? (
-                <button onClick={installApp} className="mt-3 inline-flex items-center gap-2 rounded-xl bg-primary-500 px-4 py-2.5 text-sm font-semibold text-white active:scale-95">
-                  <Download className="h-4 w-4" /> Install app
-                </button>
-              ) : (
-                <p className="mt-3 text-xs font-medium text-secondary-700">
-                  In your browser menu, choose <strong>Install app</strong> or <strong>Add to Home Screen</strong>.
-                </p>
-              )}
-            </div>
-          </div>
-        </div>
-
         {/* Brand */}
         <div className="text-center mb-6">
           <img src="/logo-full.png" alt="TOS Travel Agency" className="w-44 h-auto mx-auto mb-2" />
           <p className="text-sm text-secondary-700 font-medium">{BRAND.tagline}</p>
-        </div>
-
-        <div className="mb-4">
-          <ContactLinks message="Hello TOS Travel, I have a question." />
         </div>
 
         {/* About story and photo from the agency's source materials */}
@@ -186,27 +115,21 @@ export default function InfoPage({ onExplore }: InfoPageProps) {
               <span className="text-sm text-ink-700 break-all">{BRAND.email}</span>
             </a>
           </div>
-          <div className="flex gap-2 mt-4 pt-4 border-t border-ink-100">
-            <a href={BRAND.facebook} target="_blank" rel="noreferrer" className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-[#0866ff] text-white text-xs font-semibold"><Facebook className="w-4 h-4" /> Facebook</a>
-            <a href={BRAND.instagram} target="_blank" rel="noreferrer" className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-gradient-to-br from-[#833ab4] via-[#fd1d1d] to-[#fcb045] text-white text-xs font-semibold"><Instagram className="w-4 h-4" /> Instagram</a>
-            <a href={BRAND.tiktok} target="_blank" rel="noreferrer" className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-black text-white text-xs font-semibold"><Music2 className="w-4 h-4" /> TikTok</a>
-          </div>
-        </div>
 
-        {/* Quick links */}
-        <div className="grid grid-cols-3 gap-3 mb-4">
-          <button onClick={onExplore} className="flex flex-col items-center gap-2 p-4 rounded-2xl bg-white border border-ink-100 active:scale-95 transition-transform">
-            <Compass className="w-6 h-6 text-primary-600" />
-            <span className="text-xs font-medium text-ink-700">Explore</span>
-          </button>
-          <a href="#/saved" className="flex flex-col items-center gap-2 p-4 rounded-2xl bg-white border border-ink-100 active:scale-95 transition-transform">
-            <Heart className="w-6 h-6 text-error-500" />
-            <span className="text-xs font-medium text-ink-700">Saved</span>
-          </a>
-          <a href="#/trips" className="flex flex-col items-center gap-2 p-4 rounded-2xl bg-white border border-ink-100 active:scale-95 transition-transform">
-            <CalendarDays className="w-6 h-6 text-secondary-600" />
-            <span className="text-xs font-medium text-ink-700">Trips</span>
-          </a>
+          <div className="flex items-center justify-between gap-3 mt-4 pt-4 border-t border-ink-100">
+            <a href={whatsappLink("Hello TOS Travel, I have a question.")} target="_blank" rel="noreferrer" title="WhatsApp" className="flex-1 h-11 rounded-xl bg-[#25D366] text-white flex items-center justify-center active:scale-95 transition-transform">
+              <MessageCircle className="w-5 h-5" />
+            </a>
+            <a href={BRAND.facebook} target="_blank" rel="noreferrer" title="Facebook" className="flex-1 h-11 rounded-xl bg-[#0866ff] text-white flex items-center justify-center active:scale-95 transition-transform">
+              <Facebook className="w-5 h-5" />
+            </a>
+            <a href={BRAND.instagram} target="_blank" rel="noreferrer" title="Instagram" className="flex-1 h-11 rounded-xl bg-gradient-to-br from-[#833ab4] via-[#fd1d1d] to-[#fcb045] text-white flex items-center justify-center active:scale-95 transition-transform">
+              <Instagram className="w-5 h-5" />
+            </a>
+            <a href={BRAND.tiktok} target="_blank" rel="noreferrer" title="TikTok" className="flex-1 h-11 rounded-xl bg-black text-white flex items-center justify-center active:scale-95 transition-transform">
+              <Music2 className="w-5 h-5" />
+            </a>
+          </div>
         </div>
 
         <p className="text-center text-xs text-ink-400 pt-4 pb-2">

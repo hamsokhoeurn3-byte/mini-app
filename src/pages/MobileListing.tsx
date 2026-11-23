@@ -66,6 +66,16 @@ export default function MobileListing({ slug, onBack, onBookingConfirmed }: Mobi
     })();
   }, [slug]);
 
+  useEffect(() => {
+    const handleNativeBack = (event: Event) => {
+      if (!showBookingSheet) return;
+      (event as CustomEvent<{ handled: boolean }>).detail.handled = true;
+      setShowBookingSheet(false);
+    };
+    window.addEventListener('mini-app-back', handleNativeBack);
+    return () => window.removeEventListener('mini-app-back', handleNativeBack);
+  }, [showBookingSheet]);
+
   const gallery = listing?.category?.slug === 'accommodation'
     ? [`/hotels/${listing.slug}/main.webp`, ...(listing.gallery ?? []), listing.image_url]
     : listing?.gallery?.length ? listing.gallery : (listing?.image_url ? [listing.image_url] : []);
