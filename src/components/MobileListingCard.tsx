@@ -70,7 +70,7 @@ export default function MobileListingCard({ listing, onClick, variant = 'grid' }
       onClick={onClick}
       className="group cursor-pointer bg-white rounded-2xl overflow-hidden shadow-sm active:scale-[0.98] transition-transform border border-ink-100"
     >
-      <div className="relative h-48 overflow-hidden bg-ink-100">
+      <div className="relative h-48 md:h-56 overflow-hidden bg-ink-100">
         <SmartImage srcs={images} alt={listing.title} className="w-full h-full object-cover" />
         <div className="absolute top-2.5 left-2.5 max-w-[70%] truncate px-2.5 py-1 rounded-full bg-white/90 backdrop-blur text-[10px] font-semibold text-ink-700">
           {listing.location}

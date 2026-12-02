@@ -71,7 +71,7 @@ export default function InfoPage({ onExplore }: InfoPageProps) {
     <div className="min-h-screen pb-tabbar">
       <AppHeader title="About TOS Travel" />
 
-      <div className="px-5 pt-4">
+      <div className="px-5 md:px-8 pt-4 max-w-3xl mx-auto">
         <div className="mb-5 rounded-2xl border border-primary-100 bg-white p-4 shadow-sm">
           <div className="flex items-start gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
@@ -108,7 +108,6 @@ export default function InfoPage({ onExplore }: InfoPageProps) {
         <div className="mb-4">
           <ContactLinks message="Hello TOS Travel, I have a question." />
         </div>
-
         {/* About story and photo from the agency's source materials */}
         <div className="bg-white rounded-2xl overflow-hidden border border-ink-100 mb-4">
           <div className="relative h-48">

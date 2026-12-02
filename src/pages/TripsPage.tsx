@@ -4,7 +4,7 @@ import { fetchMyBookings } from '@/lib/bookings';
 import SmartImage from '@/components/SmartImage';
 import type { Booking, Listing } from '@/types';
 import AppHeader from '@/components/AppHeader';
-import { CalendarDays, MapPin, Users, Clock, Calendar, Compass } from 'lucide-react';
+import { CalendarDays, MapPin, Users, Calendar, Compass } from 'lucide-react';
 
 interface TripsPageProps {
   onListingClick: (slug: string) => void;
@@ -50,7 +50,7 @@ export default function TripsPage({ onListingClick, onExplore }: TripsPageProps)
   return (
     <div className="min-h-screen pb-tabbar">
       <AppHeader title="My Trips" />
-      <div className="px-5 pt-4">
+      <div className="px-5 md:px-8 pt-4 max-w-3xl mx-auto">
         {loading ? (
           <div className="space-y-3">
             {[1, 2].map((i) => <div key={i} className="h-32 bg-ink-100 rounded-2xl animate-pulse" />)}

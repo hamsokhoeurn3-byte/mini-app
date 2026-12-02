@@ -97,8 +97,9 @@ export default function App() {
   const isFullscreen = page.page === 'listing' || page.page === 'confirmation';
 
   return (
-    <div className="flex flex-col min-h-screen w-full bg-ink-50 relative">
+    <div className="flex flex-col min-h-screen w-full bg-ink-50 relative shadow-sm md:px-0">
       <main className={`flex-1 ${isFullscreen ? '' : ''}`}>
+        <div key={page.page + ('slug' in page ? page.slug : '') + ('bookingId' in page ? page.bookingId : '')} className="animate-page-in">
         {page.page === 'home' && (
           <MobileHome
             onListingClick={(slug) => navigate({ page: 'listing', slug })}
@@ -148,6 +149,7 @@ export default function App() {
         {page.page === 'info' && (
           <InfoPage onExplore={() => navigate({ page: 'browse' })} />
         )}
+        </div>
       </main>
 
       {showTabBar && (

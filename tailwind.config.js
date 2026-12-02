@@ -100,6 +100,7 @@ export default {
         'slide-in-right': 'slideInRight 0.4s ease-out',
         'scale-in': 'scaleIn 0.3s ease-out',
         'shimmer': 'shimmer 2s linear infinite',
+        'page-in': 'pageIn 0.35s ease-out',
       },
       keyframes: {
         fadeIn: {
@@ -121,6 +122,10 @@ export default {
         shimmer: {
           '0%': { backgroundPosition: '-1000px 0' },
           '100%': { backgroundPosition: '1000px 0' },
+        },
+        pageIn: {
+          '0%': { opacity: '0', transform: 'translateY(10px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' },
         },
       },
     },

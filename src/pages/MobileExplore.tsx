@@ -95,10 +95,12 @@ export default function MobileExplore({
 
   return (
     <div className="min-h-screen pb-tabbar">
+      <div className="max-w-5xl mx-auto">
       <AppHeader title={activeCatName || 'Explore'} />
 
       {/* Search bar */}
       <div className="sticky top-14 z-30 bg-white/95 backdrop-blur px-5 py-3 border-b border-ink-100">
+        <div className="max-w-5xl mx-auto">
         <form onSubmit={handleSearch} className="flex gap-2">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-400" />
@@ -118,10 +120,11 @@ export default function MobileExplore({
             <SlidersHorizontal className="w-4 h-4 text-ink-600" />
           </button>
         </form>
+        </div>
       </div>
 
       {/* Category pills */}
-      <div className="flex gap-2 px-5 py-3 overflow-x-auto no-scrollbar">
+      <div className="flex gap-2 px-5 py-3 overflow-x-auto no-scrollbar justify-start md:justify-center">
         <button
           onClick={() => onCategoryChange(undefined)}
           className={`px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${
@@ -217,9 +220,9 @@ export default function MobileExplore({
       )}
 
       {/* Listings */}
-      <div className="px-5 pt-2">
+      <div className="px-5 pt-2 max-w-5xl mx-auto">
         {loading ? (
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
             {[1, 2, 3, 4].map((i) => <div key={i} className="h-64 bg-ink-100 rounded-2xl animate-pulse" />)}
           </div>
         ) : filtered.length === 0 ? (
@@ -237,12 +240,13 @@ export default function MobileExplore({
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
             {filtered.map((listing) => (
               <MobileListingCard key={listing.id} listing={listing} onClick={() => onListingClick(listing.slug)} />
             ))}
           </div>
         )}
+      </div>
       </div>
     </div>
   );

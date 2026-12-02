@@ -47,9 +47,9 @@ export default function MobileHome({ onListingClick, onExplore }: MobileHomeProp
   };
 
   return (
-    <div className="pb-tabbar animate-fade-in">
+    <div className="pb-tabbar animate-fade-in max-w-5xl mx-auto">
       {/* Hero */}
-      <div className="relative h-[340px] overflow-hidden bg-gradient-to-br from-secondary-900 via-secondary-700 to-primary-600">
+      <div className="relative h-[340px] md:h-[600px] overflow-hidden bg-gradient-to-br from-secondary-900 via-secondary-700 to-primary-600">
         <SmartImage
           srcs={['https://images.pexels.com/photos/3217663/pexels-photo-3217663.jpeg?auto=compress&cs=tinysrgb&w=1200']}
           alt="Sunrise over Angkor Wat"
@@ -57,15 +57,15 @@ export default function MobileHome({ onListingClick, onExplore }: MobileHomeProp
           className="w-full h-full object-cover"
         />
         <div className="absolute inset-0 bg-gradient-to-b from-ink-950/40 via-ink-900/30 to-ink-50" />
-        <div className="absolute inset-0 flex flex-col justify-end p-5">
+        <div className="absolute inset-0 flex flex-col justify-end p-5 md:p-10 w-full">
           <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/15 backdrop-blur border border-white/20 w-fit mb-3">
             <MapPin className="w-3.5 h-3.5 text-primary-300" />
             <span className="text-xs text-white font-medium">Small groups · max 10 guests</span>
           </div>
-          <h1 className="font-display font-bold text-3xl text-white leading-tight mb-1">
+          <h1 className="font-display font-bold text-3xl md:text-5xl text-white leading-tight mb-1">
             Discover <span className="text-primary-400">Siem Reap</span>
           </h1>
-          <p className="text-sm text-white/85 mb-4">
+          <p className="text-sm md:text-lg text-white/85 mb-4">
             Tours, stays & transport with your local team
           </p>
 
@@ -78,12 +78,12 @@ export default function MobileHome({ onListingClick, onExplore }: MobileHomeProp
                 value={searchValue}
                 onChange={(e) => setSearchValue(e.target.value)}
                 placeholder="Try 'sunrise', 'Kulen' or 'Vespa'..."
-                className="w-full pl-9 pr-3 py-3 rounded-xl text-sm bg-white shadow-lg focus:outline-none focus:ring-2 focus:ring-primary-500"
+                className="w-full pl-9 pr-3 py-3 md:py-4 rounded-xl text-sm md:text-base bg-white shadow-lg focus:outline-none focus:ring-2 focus:ring-primary-500"
               />
             </div>
             <button
               type="submit"
-              className="px-5 rounded-xl bg-primary-500 text-white font-semibold text-sm shadow-lg active:scale-95 transition-transform"
+              className="px-5 md:px-8 rounded-xl bg-primary-500 text-white font-semibold text-sm md:text-base shadow-lg active:scale-95 transition-transform"
             >
               Go
             </button>
@@ -92,9 +92,9 @@ export default function MobileHome({ onListingClick, onExplore }: MobileHomeProp
       </div>
 
       {/* Categories */}
-      <div className="px-5 pt-6">
-        <h2 className="font-display font-semibold text-lg text-ink-900 mb-3">What are you looking for?</h2>
-        <div className="grid grid-cols-2 gap-3">
+      <div className="px-5 pt-6 max-w-6xl mx-auto w-full">
+        <h2 className="font-display font-semibold text-lg md:text-2xl text-ink-900 mb-3">What are you looking for?</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {categories.map((cat, i) => {
             const Icon = iconMap[cat.icon] || Compass;
             const gradients = [
@@ -125,8 +125,8 @@ export default function MobileHome({ onListingClick, onExplore }: MobileHomeProp
 
       {/* Featured */}
       <div className="pt-8">
-        <div className="flex items-center justify-between px-5 mb-3">
-          <h2 className="font-display font-semibold text-lg text-ink-900">Featured experiences</h2>
+        <div className="flex items-center justify-between px-5 mb-3 max-w-6xl mx-auto w-full">
+          <h2 className="font-display font-semibold text-lg md:text-2xl text-ink-900">Featured experiences</h2>
           <button onClick={() => onExplore()} className="text-sm text-primary-600 font-medium flex items-center gap-0.5">
             See all <ArrowRight className="w-4 h-4" />
           </button>
@@ -143,9 +143,9 @@ export default function MobileHome({ onListingClick, onExplore }: MobileHomeProp
       </div>
 
       {/* Value props */}
-      <div className="px-5 pt-8">
-        <h2 className="font-display font-semibold text-lg text-ink-900 mb-3">Why TOS Travel</h2>
-        <div className="space-y-2.5">
+      <div className="px-5 pt-8 max-w-6xl mx-auto w-full">
+        <h2 className="font-display font-semibold text-lg md:text-2xl text-ink-900 mb-3">Why TOS Travel</h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
           {[
             { icon: Users, title: 'Curated small groups', desc: 'Signature tours with no more than 10 guests', color: 'primary' },
             { icon: ShieldCheck, title: 'Local, licensed guides', desc: 'Siem Reap experts who know Angkor beyond the guidebook', color: 'success' },
@@ -169,25 +169,25 @@ export default function MobileHome({ onListingClick, onExplore }: MobileHomeProp
       </div>
 
       {/* Top rated grid */}
-      <div className="px-5 pt-8">
+      <div className="px-5 pt-8 max-w-6xl mx-auto w-full">
         <div className="flex items-center justify-between mb-3">
-          <h2 className="font-display font-semibold text-lg text-ink-900">Top rated</h2>
+          <h2 className="font-display font-semibold text-lg md:text-2xl text-ink-900">Top rated</h2>
           <button onClick={() => onExplore()} className="text-sm text-primary-600 font-medium flex items-center gap-0.5">
             See all <ArrowRight className="w-4 h-4" />
           </button>
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           {loading
             ? [1, 2, 3, 4].map((i) => <div key={i} className="h-64 bg-ink-100 rounded-2xl animate-pulse" />)
-            : topRated.slice(0, 4).map((listing) => (
+            : topRated.slice(0, 8).map((listing) => (
                 <MobileListingCard key={listing.id} listing={listing} onClick={() => onListingClick(listing.slug)} />
               ))}
         </div>
       </div>
 
       {/* CTA banner */}
-      <div className="px-5 pt-8 pb-4">
-        <div className="rounded-2xl bg-gradient-to-br from-primary-500 to-primary-700 p-6 text-center">
+      <div className="px-5 pt-8 pb-4 max-w-6xl mx-auto w-full">
+        <div className="rounded-2xl bg-gradient-to-br from-primary-500 to-primary-700 p-6 md:p-10 text-center max-w-3xl mx-auto">
           <MessageCircle className="w-8 h-8 text-white mx-auto mb-2" />
           <h2 className="font-display font-bold text-xl text-white mb-1">Plan your trip with us</h2>
           <p className="text-white/90 text-sm mb-4">Tell us your dates and interests — we'll arrange tours, stays and transport.</p>

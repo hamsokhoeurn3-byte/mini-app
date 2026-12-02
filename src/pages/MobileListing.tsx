@@ -216,7 +216,7 @@ export default function MobileListing({ slug, onBack, onBookingConfirmed }: Mobi
       </div>
 
       {/* Gallery */}
-      <div className="relative h-72 bg-ink-100 overflow-hidden">
+      <div className="relative h-72 md:h-[420px] bg-ink-100 overflow-hidden">
         <SmartImage srcs={[gallery[activeImage], ...gallery]} alt={listing.title} loading="eager" className="w-full h-full object-cover" />
         <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5">
           {gallery.map((_, i) => (
@@ -242,7 +242,7 @@ export default function MobileListing({ slug, onBack, onBookingConfirmed }: Mobi
         </div>
       )}
 
-      <div className="px-4 pt-2">
+      <div className="px-4 md:px-6 pt-2 max-w-4xl mx-auto">
         {/* Title & rating */}
         <div className="mb-4">
           {listing.rating > 0 && (
@@ -261,7 +261,7 @@ export default function MobileListing({ slug, onBack, onBookingConfirmed }: Mobi
         </div>
 
         {/* Price */}
-        <div className="flex items-center justify-between p-4 rounded-2xl bg-primary-50 mb-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-primary-50 mb-5">
           <div>
             <span className="text-2xl font-display font-bold text-primary-600">{headline.amount}</span>
             <span className="text-xs text-ink-500 ml-1">{headline.unit}</span>
@@ -410,7 +410,7 @@ export default function MobileListing({ slug, onBack, onBookingConfirmed }: Mobi
         </div>
       </div>
 
-      <div className="px-4 pb-6">
+      <div className="px-4 md:px-6 pb-6 max-w-4xl mx-auto">
         <div className="p-4 rounded-2xl bg-secondary-50 border border-secondary-100">
           <h3 className="font-display font-semibold text-sm text-ink-900 mb-1">Questions? Talk to our team</h3>
           <p className="text-xs text-ink-500 mb-3">We reply fast on WhatsApp and Telegram.</p>
@@ -422,7 +422,7 @@ export default function MobileListing({ slug, onBack, onBookingConfirmed }: Mobi
       {showBookingSheet && (
         <div className="fixed inset-0 z-50 flex flex-col justify-end">
           <div className="absolute inset-0 bg-ink-900/50 backdrop-blur-sm" onClick={() => setShowBookingSheet(false)} />
-          <div className="relative bg-white rounded-t-3xl max-h-[85dvh] overflow-y-auto animate-slide-up safe-bottom">
+          <div className="relative bg-white rounded-t-3xl md:rounded-3xl md:max-w-xl md:mx-auto w-full max-h-[85dvh] overflow-y-auto animate-slide-up safe-bottom">
             <div className="sticky top-0 bg-white px-4 pt-2 pb-2 border-b border-ink-100 z-10">
               <div className="w-9 h-1 rounded-full bg-ink-200 mx-auto mb-2" />
               <div className="flex items-center justify-between">

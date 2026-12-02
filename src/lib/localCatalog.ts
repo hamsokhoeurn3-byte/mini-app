@@ -3918,4 +3918,3 @@ export const LOCAL_LISTINGS: Listing[] = [
 export function getLocalListing(slug: string): Listing | undefined {
   return LOCAL_LISTINGS.find((item) => item.slug === slug);
 }
-
