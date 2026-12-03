@@ -208,7 +208,7 @@ export default function MobileListing({ slug, onBack, onBookingConfirmed }: Mobi
   }
 
   return (
-    <div className="min-h-screen pb-6">
+    <div className="min-h-screen pb-6 desktop-container">
       {/* Floating header */}
       <div className="fixed top-0 left-0 right-0 z-40 safe-top px-4 py-3 flex items-center justify-between">
         <button onClick={onBack} className="w-10 h-10 rounded-full bg-white/90 backdrop-blur shadow-md flex items-center justify-center active:scale-90 transition-transform">

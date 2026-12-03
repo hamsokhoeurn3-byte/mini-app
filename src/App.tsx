@@ -5,6 +5,9 @@ import { Network } from '@capacitor/network';
 import type { PluginListenerHandle } from '@capacitor/core';
 import type { Page, Tab } from '@/types';
 import TabBar from '@/components/TabBar';
+import TopNav from '@/components/TopNav';
+import Footer from '@/components/Footer';
+import PageTransition from '@/components/PageTransition';
 import WelcomeModal from '@/components/WelcomeModal';
 import MobileHome from '@/pages/MobileHome';
 import MobileExplore from '@/pages/MobileExplore';
@@ -67,9 +70,16 @@ export default function App() {
   const [tripsCount, setTripsCount] = useState(0);
   const [isOnline, setIsOnline] = useState(navigator.onLine);
   const [showWelcome, setShowWelcome] = useState(true);
+  const [transitioning, setTransitioning] = useState(false);
 
   useEffect(() => {
-    const handler = () => setPage(parseHash());
+    const handler = () => {
+      setTransitioning(true);
+      setTimeout(() => {
+        setPage(parseHash());
+        setTransitioning(false);
+      }, 300);
+    };
     window.addEventListener('hashchange', handler);
     return () => window.removeEventListener('hashchange', handler);
   }, []);
@@ -155,6 +165,8 @@ export default function App() {
 
   return (
     <div className="flex flex-col min-h-screen w-full bg-ink-50 relative">
+      <TopNav />
+
       {!isOnline && (
         <div role="status" className="px-4 py-2 text-center text-xs font-medium bg-amber-100 text-amber-900">
           You’re offline. Saved listings remain available; booking requests and live updates need an internet connection.
@@ -165,7 +177,7 @@ export default function App() {
         <WelcomeModal onClose={() => setShowWelcome(false)} />
       )}
 
-      <main className={`flex-1 ${isFullscreen ? '' : ''}`}>
+      <main className={`flex-1 ${page.page === 'home' ? '' : 'pt-4'}`}>
         {page.page === 'home' && (
           <MobileHome
             onListingClick={(slug) => navigate({ page: 'listing', slug })}
@@ -177,7 +189,8 @@ export default function App() {
           <MobileExplore
             categorySlug={page.categorySlug}
             search={page.search}
-            onListingClick={(slug) => navigate({ page: 'browse', categorySlug: slug, search: page.search })}
+            onListingClick={(slug) => navigate({ page: 'listing', slug })}
+            onCategoryChange={(slug) => navigate({ page: 'browse', categorySlug: slug, search: page.search })}
             onSearchChange={(search) => navigate({ page: 'browse', categorySlug: page.categorySlug, search })}
           />
         )}
@@ -224,6 +237,10 @@ export default function App() {
           tripsCount={tripsCount}
         />
       )}
+
+      <PageTransition visible={transitioning} onComplete={() => setTransitioning(false)} />
+
+      <Footer />
     </div>
   );
 }

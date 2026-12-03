@@ -56,11 +56,11 @@ export default function SavedPage({ onListingClick, onExplore }: SavedPageProps)
   }, [savedIds]);
 
   return (
-    <div className="min-h-screen pb-tabbar">
+    <div className="min-h-screen pb-tabbar desktop-container">
       <AppHeader title="Saved" />
       <div className="px-5 pt-4">
         {loading ? (
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {[1, 2, 3, 4].map((i) => <div key={i} className="h-64 bg-ink-100 rounded-2xl animate-pulse" />)}
           </div>
         ) : loadError ? (
@@ -82,7 +82,7 @@ export default function SavedPage({ onListingClick, onExplore }: SavedPageProps)
         ) : (
           <>
             <p className="text-sm text-ink-500 mb-3">{listings.length} saved {listings.length === 1 ? 'experience' : 'experiences'}</p>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {listings.map((listing) => (
                 <MobileListingCard key={listing.id} listing={listing} onClick={() => onListingClick(listing.slug)} />
               ))}

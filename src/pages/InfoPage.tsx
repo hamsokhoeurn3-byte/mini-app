@@ -28,7 +28,7 @@ const aboutHighlights = [
 
 export default function InfoPage({}: InfoPageProps) {
   return (
-    <div className="min-h-screen pb-tabbar">
+    <div className="min-h-screen pb-tabbar desktop-container">
       <AppHeader title="About TOS Travel" />
 
       <div className="px-5 pt-4">

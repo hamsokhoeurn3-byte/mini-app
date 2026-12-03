@@ -15,7 +15,7 @@ export default function AppHeader({ title, onBack, right, transparent }: AppHead
         transparent ? 'bg-transparent' : 'bg-white/95 backdrop-blur-lg border-b border-ink-100'
       }`}
     >
-      <div className="flex items-center justify-between px-4 h-14">
+      <div className="flex items-start justify-between px-4 h-14">
         <div className="flex items-center gap-2 min-w-0">
           {onBack && (
             <button

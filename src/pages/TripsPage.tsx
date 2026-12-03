@@ -48,7 +48,7 @@ export default function TripsPage({ onListingClick, onExplore }: TripsPageProps)
   };
 
   return (
-    <div className="min-h-screen pb-tabbar">
+    <div className="min-h-screen pb-tabbar desktop-container">
       <AppHeader title="My Trips" />
       <div className="px-5 pt-4">
         {loading ? (

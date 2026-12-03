@@ -2,9 +2,8 @@ import { useState, useEffect, useMemo } from 'react';
 import { supabase } from '@/lib/supabase';
 import type { Listing, Category } from '@/types';
 import MobileListingCard from '@/components/MobileListingCard';
-import AppHeader from '@/components/AppHeader';
 import { LOCAL_CATEGORIES, LOCAL_LISTINGS } from '@/lib/localCatalog';
-import { Search, SlidersHorizontal, X, Compass, BedDouble, Car, Sparkles, Star } from 'lucide-react';
+import { Search, SlidersHorizontal, X, Compass, BedDouble, Car, Sparkles, Star, ChevronDown } from 'lucide-react';
 
 interface MobileExploreProps {
   categorySlug?: string;
@@ -86,8 +85,6 @@ export default function MobileExplore({
     return result;
   }, [listings, categories, activeCategory, searchInput, maxPrice, sortBy]);
 
-  const activeCatName = categories.find((c) => c.slug === activeCategory)?.name;
-
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     onSearchChange(searchInput.trim() || undefined);
@@ -95,78 +92,100 @@ export default function MobileExplore({
 
   return (
     <div className="min-h-screen pb-tabbar">
-      <AppHeader title={activeCatName || 'Explore'} />
-
-      {/* Search bar */}
-      <div className="sticky top-14 z-30 bg-white/95 backdrop-blur px-5 py-3 border-b border-ink-100">
-        <form onSubmit={handleSearch} className="flex gap-2">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-400" />
-            <input
-              type="text"
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Search tours, hotels, rides..."
-              className="w-full pl-9 pr-3 py-2.5 rounded-xl text-sm bg-ink-50 border border-ink-100 focus:outline-none focus:bg-white focus:border-primary-300"
-            />
+      {/* Hero banner */}
+      <div className="relative h-[320px] md:h-[400px] bg-gradient-to-br from-ink-50 to-ink-100 overflow-hidden">
+        <div className="absolute inset-0 z-0 bg-[url('https://images.pexels.com/photos/3217663/pexels-photo-3217663.jpeg?auto=compress&cs=tinysrgb&w=2000')] bg-cover bg-center opacity-60 animate-float" />
+        <div className="absolute inset-0 z-0 bg-gradient-to-t from-ink-50/80 via-transparent to-transparent pointer-events-none" />
+        <div className="relative z-10 px-5 pt-16 pb-12 md:px-10 md:pt-24 md:pb-16">
+          <div className="max-w-4xl mx-auto">
+            <h1 className="font-display font-bold text-3xl md:text-5xl text-ink-900 mb-3 tracking-tight animate-slide-up">Explore</h1>
+            <p className="text-lg md:text-xl text-ink-600 max-w-2xl animate-slide-up animate-delay-100">
+              Discover the best tours and unforgettable experiences in Cambodia
+            </p>
           </div>
-          <button
-            type="button"
-            onClick={() => setShowFilters(!showFilters)}
-            className="w-11 h-11 rounded-xl bg-ink-50 border border-ink-100 flex items-center justify-center shrink-0 active:scale-95 transition-transform"
-          >
-            <SlidersHorizontal className="w-4 h-4 text-ink-600" />
-          </button>
-        </form>
+        </div>
+      </div>
+      <div className="px-5 pt-6 md:px-10 md:pt-10">
+        <div className="max-w-4xl mx-auto">
+          <form onSubmit={handleSearch} className="relative">
+            <div className="relative">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-ink-400" />
+              <input
+                type="text"
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder="Search tours, hotels, cities..."
+                className="w-full pl-12 pr-10 py-4 rounded-2xl text-base bg-white border border-ink-200 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent shadow-sm"
+              />
+              <button
+                type="button"
+                onClick={() => setShowFilters(!showFilters)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-xl bg-ink-50 border border-ink-200 flex items-center justify-center shrink-0 active:scale-95 transition-transform"
+              >
+                <SlidersHorizontal className="w-5 h-5 text-ink-600" />
+              </button>
+            </div>
+          </form>
+        </div>
       </div>
 
       {/* Category pills */}
-      <div className="flex gap-2 px-5 py-3 overflow-x-auto no-scrollbar">
-        <button
-          onClick={() => onCategoryChange(undefined)}
-          className={`px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${
-            !activeCategory ? 'bg-primary-500 text-white' : 'bg-white text-ink-600 border border-ink-200'
-          }`}
-        >
-          All
-        </button>
-        {categories.map((cat) => {
-          const Icon = iconMap[cat.icon] || Compass;
-          return (
+      <div className="px-5 pt-6 md:px-10 md:pt-8">
+        <div className="max-w-4xl mx-auto">
+          <div className="flex gap-2 overflow-x-auto no-scrollbar pb-2">
             <button
-              key={cat.id}
-              onClick={() => onCategoryChange(cat.slug)}
-              className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${
-                activeCategory === cat.slug ? 'bg-primary-500 text-white' : 'bg-white text-ink-600 border border-ink-200'
+              onClick={() => onCategoryChange(undefined)}
+              className={`px-5 py-2.5 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${
+                !activeCategory ? 'bg-ink-900 text-white' : 'bg-white text-ink-600 border border-ink-200 shadow-sm'
               }`}
             >
-              <Icon className="w-4 h-4" />
-              {cat.name}
+              All
             </button>
-          );
-        })}
+            {categories.map((cat) => {
+              const Icon = iconMap[cat.icon] || Compass;
+              return (
+                <button
+                  key={cat.id}
+                  onClick={() => onCategoryChange(cat.slug)}
+                  className={`flex items-center gap-1.5 px-5 py-2.5 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${
+                    activeCategory === cat.slug ? 'bg-ink-900 text-white' : 'bg-white text-ink-600 border border-ink-200 shadow-sm'
+                  }`}
+                >
+                  <Icon className="w-4 h-4" />
+                  {cat.name}
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </div>
 
       {/* Sort bar */}
-      <div className="flex items-center justify-between px-5 py-2">
-        <span className="text-sm text-ink-500">
-          {loading ? 'Loading...' : `${filtered.length} results`}
-        </span>
-        <button
-          onClick={() => setShowSort(!showSort)}
-          className="text-sm font-medium text-ink-700 flex items-center gap-1"
-        >
-          {sortBy === 'rating' && 'Top rated'}
-          {sortBy === 'price-low' && 'Price: Low'}
-          {sortBy === 'price-high' && 'Price: High'}
-          {sortBy === 'reviews' && 'Most reviewed'}
-        </button>
+      <div className="px-5 pt-4 md:px-10 md:pt-6">
+        <div className="max-w-4xl mx-auto flex items-center justify-between">
+          <span className="text-sm text-ink-500">
+            {loading ? 'Loading...' : `${filtered.length} results`}
+          </span>
+          <div className="relative">
+            <button
+              onClick={() => setShowSort(!showSort)}
+              className="flex items-center gap-1 px-4 py-2.5 rounded-xl bg-white border border-ink-200 text-sm font-medium text-ink-700 shadow-sm active:scale-95 transition-transform"
+            >
+              {sortBy === 'rating' && 'Top rated'}
+              {sortBy === 'price-low' && 'Price: Low'}
+              {sortBy === 'price-high' && 'Price: High'}
+              {sortBy === 'reviews' && 'Most reviewed'}
+              <ChevronDown className="w-4 h-4 text-ink-400" />
+            </button>
+          </div>
+        </div>
       </div>
 
       {/* Sort dropdown */}
       {showSort && (
-        <div className="px-5 mb-2 animate-slide-up">
-          <div className="bg-white rounded-xl border border-ink-200 shadow-sm overflow-hidden">
+        <div className="px-5 mb-4 md:px-10 md:mb-6">
+          <div className="max-w-4xl mx-auto">
+            <div className="bg-white rounded-xl border border-ink-200 shadow-sm overflow-hidden animate-slide-up">
             {[
               { key: 'rating' as SortOption, label: 'Top rated' },
               { key: 'price-low' as SortOption, label: 'Price: Low to High' },
@@ -176,7 +195,7 @@ export default function MobileExplore({
               <button
                 key={opt.key}
                 onClick={() => { setSortBy(opt.key); setShowSort(false); }}
-                className={`w-full px-4 py-3 text-left text-sm flex items-center justify-between ${
+                className={`w-full px-5 py-3 text-left text-sm flex items-center justify-between ${
                   sortBy === opt.key ? 'text-primary-600 font-semibold bg-primary-50' : 'text-ink-700 hover:bg-ink-50'
                 }`}
               >
@@ -186,12 +205,14 @@ export default function MobileExplore({
             ))}
           </div>
         </div>
+      </div>
       )}
 
       {/* Filters */}
       {showFilters && (
-        <div className="px-5 mb-3 animate-slide-up">
-          <div className="p-4 rounded-xl bg-white border border-ink-200 shadow-sm">
+        <div className="px-5 mb-4 md:px-10 md:mb-6">
+          <div className="max-w-4xl mx-auto">
+            <div className="p-5 rounded-xl bg-white border border-ink-200 shadow-sm">
             <div className="flex items-center justify-between mb-3">
               <h3 className="font-display font-semibold text-sm text-ink-900">Filters</h3>
               <button
@@ -214,35 +235,40 @@ export default function MobileExplore({
             </div>
           </div>
         </div>
+      </div>
       )}
 
       {/* Listings */}
-      <div className="px-5 pt-2">
-        {loading ? (
-          <div className="grid grid-cols-2 gap-3">
-            {[1, 2, 3, 4].map((i) => <div key={i} className="h-64 bg-ink-100 rounded-2xl animate-pulse" />)}
-          </div>
-        ) : filtered.length === 0 ? (
-          <div className="text-center py-16">
-            <div className="w-14 h-14 rounded-full bg-ink-100 flex items-center justify-center mx-auto mb-3">
-              <Search className="w-7 h-7 text-ink-400" />
+      <div className="px-5 pt-6 md:px-10 md:pt-8">
+        <div className="max-w-7xl mx-auto">
+          {loading ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {[1, 2, 3, 4, 5, 6].map((i) => (
+                <div key={i} className="h-80 bg-ink-100 rounded-xl animate-pulse" />
+              ))}
             </div>
-            <h3 className="font-display font-semibold text-base text-ink-900 mb-1">No results found</h3>
-            <p className="text-sm text-ink-500 mb-4">Try adjusting your filters.</p>
-            <button
-              onClick={() => { setMaxPrice(MAX_PRICE); onCategoryChange(undefined); setSearchInput(''); onSearchChange(undefined); }}
-              className="px-5 py-2.5 rounded-xl bg-primary-500 text-white text-sm font-medium"
-            >
-              Clear filters
-            </button>
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 gap-3">
-            {filtered.map((listing) => (
-              <MobileListingCard key={listing.id} listing={listing} onClick={() => onListingClick(listing.slug)} />
-            ))}
-          </div>
-        )}
+          ) : filtered.length === 0 ? (
+            <div className="text-center py-20">
+              <div className="w-16 h-16 rounded-full bg-ink-100 flex items-center justify-center mx-auto mb-4">
+                <Search className="w-8 h-8 text-ink-400" />
+              </div>
+              <h3 className="font-display font-semibold text-lg text-ink-900 mb-2">No results found</h3>
+              <p className="text-sm text-ink-500 mb-6">Try adjusting your filters.</p>
+              <button
+                onClick={() => { setMaxPrice(MAX_PRICE); onCategoryChange(undefined); setSearchInput(''); onSearchChange(undefined); }}
+                className="px-6 py-3 rounded-xl bg-ink-900 text-white text-sm font-semibold"
+              >
+                Clear filters
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {filtered.map((listing) => (
+                <MobileListingCard key={listing.id} listing={listing} onClick={() => onListingClick(listing.slug)} />
+              ))}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
